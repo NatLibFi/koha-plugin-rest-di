@@ -22,10 +22,9 @@ use Modern::Perl;
 
 use base qw(Koha::Plugin::Fi::KohaSuomi::DI::Koha::Availability::Checks);
 
-use C4::Context;
-use C4::Members;
+use C4::Circulation ();
 
-use Koha::Biblioitems;
+use Koha::Biblios;
 
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Exceptions::Patron;
 
@@ -72,10 +71,19 @@ sub age_restricted {
     }
 
     my $biblioitem = $self->biblioitem;
-    my $agerestriction  = $biblioitem->agerestriction;
-    my ($restriction_age, $daysToAgeRestriction) =
-        C4::Circulation::GetAgeRestriction($agerestriction, $patron->unblessed);
-    my $restricted = $daysToAgeRestriction && $daysToAgeRestriction > 0 ? 1:0;
+    my $agerestriction = $biblioitem->agerestriction;
+    return unless $agerestriction && $patron->dateofbirth;
+
+    my $restricted;
+    if (my $legacy = C4::Circulation->can('GetAgeRestriction')) {
+        my $age = $legacy->($agerestriction);
+        $restricted = $age && $age > $patron->get_age;
+    } else {
+        require Koha::Policy::Biblio::AgeRestriction;
+        my $biblio = Koha::Biblios->find($biblioitem->biblionumber);
+        my $result = Koha::Policy::Biblio::AgeRestriction->check($biblio, $patron);
+        $restricted = defined $result && !$result;
+    }
     if ($restricted) {
         return Koha::Plugin::Fi::KohaSuomi::DI::Koha::Exceptions::Patron::AgeRestricted->new(
             age_restriction => $agerestriction,
