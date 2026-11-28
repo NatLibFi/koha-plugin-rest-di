@@ -28,6 +28,7 @@ use C4::Context;
 use Koha::DateUtils qw( dt_from_string );
 use Koha::Items;
 
+use Koha::Policy::Circulation;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Exceptions::Biblio;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Exceptions::Checkout;
 
@@ -61,7 +62,7 @@ sub invalid_due_date {
     unless ($duedate) {
         my $issuedate = $now->clone();
 
-        my $branch = C4::Circulation::_GetCircControlBranch($item, $patron);
+        my $branch = Koha::Policy::Circulation->circ_control_library($item, $patron);
         $duedate = C4::Circulation::CalcDateDue($issuedate, $item->effective_itemtype, $branch, $patron->unblessed, undef, $item);
     }
     if ($duedate) {

@@ -24,6 +24,7 @@ use base qw(Koha::Plugin::Fi::KohaSuomi::DI::Koha::Availability::Checks);
 
 use C4::Circulation;
 
+use Koha::Policy::Circulation;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Exceptions::Hold;
 
 =head3 new
@@ -51,22 +52,15 @@ sub new {
     my $item   = $self->{'item'} = $self->_validate_parameter($params,
                                             'item',   'Koha::Item');
 
-    my $circ_control_branch;
-    my $branchitemrule;
-    if ($circcontrol eq 'ItemHomeLibrary' && $item) {
-        $circ_control_branch = C4::Circulation::_GetCircControlBranch($item, undef);
-    } elsif ($circcontrol eq 'PatronLibrary' && $patron) {
-        $circ_control_branch = C4::Circulation::_GetCircControlBranch(undef, $patron);
-    } elsif ($circcontrol eq 'PickupLibrary') {
-        $circ_control_branch = C4::Circulation::_GetCircControlBranch(undef, undef);
-    } else {
-        bless $self, $class;
-        $self->{'branchitemrule'} = undef;
-        return $self;
-    }
-
-    $self->{'branchitemrule'} = C4::Circulation::GetBranchItemRule(
-                        $circ_control_branch, $item->effective_itemtype);
+    my $can_select_branch = $item && (
+        $circcontrol eq 'ItemHomeLibrary' || $circcontrol eq 'PickupLibrary'
+        || ($circcontrol eq 'PatronLibrary' && $patron)
+    );
+    $self->{'branchitemrule'} = $can_select_branch
+        ? C4::Circulation::GetBranchItemRule(
+            Koha::Policy::Circulation->circ_control_library($item, $patron), $item->effective_itemtype
+        )
+        : undef;
 
     bless $self, $class;
 }
