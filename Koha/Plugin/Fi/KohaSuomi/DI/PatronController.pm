@@ -28,6 +28,7 @@ use Koha::Patron::Modification;
 
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Availability;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Availability::Checks::Patron;
+use Koha::Policy::Circulation;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Patron::Message::Preferences;
 
 =head1 Koha::Plugin::Fi::KohaSuomi::DI::PatronController
@@ -551,12 +552,11 @@ sub list_checkouts {
             # Need to use the unblessed object to access joined fields
             my $checkout_ub = $checkout->unblessed;
 
-            # _GetCircControlBranch takes an item, but we have all the required item
-            # fields in $checkout, so create a fake item with the required fields:
+            # Use the joined branch fields without fetching the item again.
             my $checkout_item = Koha::Item->new();
             $checkout_item->homebranch($checkout_ub->{'homebranch'});
             $checkout_item->holdingbranch($checkout_ub->{'holdingbranch'});
-            my $branchcode = C4::Circulation::_GetCircControlBranch($checkout_item, $patron);
+            my $branchcode = Koha::Policy::Circulation->circ_control_library($checkout_item, $patron);
 
             my $itype = $item_level_itypes && $checkout_ub->{'item_itype'}
                 ? $checkout_ub->{'item_itype'} : $checkout_ub->{'biblio_itype'};

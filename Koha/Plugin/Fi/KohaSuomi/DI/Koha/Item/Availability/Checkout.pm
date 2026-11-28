@@ -33,6 +33,7 @@ use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Availability::Checks::Item;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Availability::Checks::CirculationRule;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Availability::Checks::Patron;
 
+use Koha::Policy::Circulation;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Exceptions::Hold;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Exceptions::Checkout;
 use Koha::Plugin::Fi::KohaSuomi::DI::Koha::Exceptions::Item;
@@ -69,7 +70,7 @@ sub in_intranet {
         );
     }
 
-    my $branchcode = C4::Circulation::_GetCircControlBranch($item, $patron);
+    my $branchcode = Koha::Policy::Circulation->circ_control_library($item, $patron);
     my $checkoutcalc = Koha::Plugin::Fi::KohaSuomi::DI::Koha::Availability::Checks::Checkout->new;
     my $duedate = $self->duedate;
     if ($duedate &&

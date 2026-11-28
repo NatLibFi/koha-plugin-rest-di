@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Anything marked with [**BC**] is known to affect backward compatibility with previous versions.
 
+## [Unreleased]
+
+### Changed
+
+- [**BC**] The minimum supported Koha version is now 26.11.
+
+### Fixed
+
+- Fixed patron checkout lists and circulation availability checks with Koha 26.11 (Koha bug 42385).
+- Fixed age restrictions in checkout, hold and article request availability checks (Koha bug 42529).
+
 ## [24.11.03] - 2026-11-16
 
 ### Fixed
